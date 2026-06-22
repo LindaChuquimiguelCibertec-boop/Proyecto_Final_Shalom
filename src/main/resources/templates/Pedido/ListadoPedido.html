@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de Envíos - Shalom</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .app-header { position: fixed; top: 0; left: 0; width: 100%; background-color: #ee2a2e; padding: 15px 0; z-index: 1030; }
+        body { padding-top: 120px; background-color: #f8f9fa; }
+        .card-shalom { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .badge-tracking { background-color: #fce9ea; color: #ee2a2e; font-weight: bold; padding: 8px; border-radius: 5px; }
+        .modal-section-title { color: #ee2a2e; border-bottom: 2px solid #fce9ea; padding-bottom: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="container d-flex justify-content-between align-items-center">
+          <a th:href="@{/inicio}">
+                <img th:src="@{/imagenes/logo.JPG}" style="height: 50px;">
+            </a>
+            <h4 class="text-white m-0">Registro Histórico de Envíos</h4>
+            <a th:href="@{/mantenimiento}" class="btn btn-outline-light btn-sm">Mantenimiento </a>
+        </div>
+    </header>
+
+    <div class="container mt-4">
+        <div th:if="${mensaje}" th:class="'alert alert-dismissible fade show alert-' + ${tipoAlerta}" role="alert">
+            <strong th:text="${mensaje}">Mensaje Informativo</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <form th:action="@{/pedido/buscar}" method="GET" class="d-flex shadow-sm">
+                    <input type="text" name="txtBuscar" class="form-control me-2" 
+                           placeholder="Buscar por Tracking o Emisor..." th:value="${param.txtBuscar}">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Buscar
+                    </button>
+                    <a th:href="@{/pedido/lista}" class="btn btn-secondary ms-2">Limpiar</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold text-dark">Envíos Registrados</h2>
+            <div>
+                <a th:href="@{/pedido/reporte}" class="btn btn-dark me-2" target="_blank">
+                    <i class="bi bi-file-earmark-pdf"></i> Reporte PDF General
+                </a>
+                <button type="button" class="btn btn-danger btn-nuevo">
+                    <i class="bi bi-plus-circle"></i> Nuevo Envío
+                </button>
+            </div>
+        </div>
+
+        <div class="card card-shalom">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0">
+                        <thead class="table-dark"> 
+                            <tr>
+                                <th>Tracking</th>
+                                <th>Emisor</th>
+                                <th>Receptor</th>
+                                <th>Ruta (Origen - Destino)</th>
+                                <th>Peso</th>
+                                <th>Costo Final</th>
+                                <th>Estado</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${listaPedidos}">
+                                <td><span class="badge-tracking" th:text="${p.codigo_tracking}">TRK-123</span></td>
+                                <td>
+                                    <span th:text="${p.cliente.nombre_emisor}">Nombre E</span> <br> 
+                                    <small class="text-muted" th:text="${p.cliente.dni_emisor}">DNI E</small>
+                                </td>
+                                <td th:text="${p.cliente.nombre_receptor}">Nombre R</td>
+                                <td>
+                                    <small class="fw-bold text-uppercase" th:text="${p.origen.nombreSede}">ORIGEN</small> 
+                                    <i class="bi bi-arrow-right text-danger mx-1"></i> 
+                                    <small class="fw-bold text-uppercase" th:text="${p.destino.nombreSede}">DESTINO</small>
+                                </td>
+                                <td th:text="${p.peso} + ' Kg'">0 Kg</td>
+                                <td class="text-danger fw-bold" th:text="'S/ ' + ${#numbers.formatDecimal(p.costo, 1, 2)}">S/ 0.00</td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${p.estado == 'En Ruta' ? 'bg-primary' : (p.estado == 'Entregado' || p.estado == 'Finalizado' ? 'bg-success' : 'bg-secondary')}"
+                                          th:text="${p.estado ?: 'Pendiente'}">Estado</span>
+                                </td>
+                                <td class="text-center" style="white-space: nowrap;">
+                                    <button type="button" class="btn btn-sm btn-warning shadow-sm btn-editar" th:data-id="${p.id_pedido}" title="Editar">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <button th:onclick="'eliminarPedido(' + ${p.id_pedido} + ')'" class="btn btn-sm btn-outline-danger shadow-sm ms-1" title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(listaPedidos)}">
+                                <td colspan="8" class="text-center py-4 text-muted">No se encontraron pedidos.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalPedido" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modalTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="modalTitulo">Registrar Envío</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="formPedido" th:action="@{/pedido/registrar}" method="POST">
+                    <div class="modal-body">
+                        <input type="hidden" id="id_pedido" name="id_pedido" value="0">
+                        <input type="hidden" id="id_cliente" name="cliente.id_cliente" value="0">
+                        <input type="hidden" id="codigo_tracking" name="codigo_tracking" value="">
+                        
+                        <input type="hidden" id="estado" name="estado" value="Pendiente">
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <h6 class="modal-section-title mb-3">Datos del Emisor</h6>
+                                <div class="mb-2">
+                                    <input type="text" class="form-control" id="dni_emisor" name="cliente.dni_emisor" placeholder="DNI Emisor" required maxlength="8" minlength="8" pattern="\d{8}">
+                                </div>
+                                <div>
+                                    <input type="text" class="form-control" id="nombre_emisor" name="cliente.nombre_emisor" placeholder="Nombre Completo" required pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+">
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <h6 class="modal-section-title mb-3">Datos del Receptor</h6>
+                                <div class="mb-2">
+                                    <input type="text" class="form-control" id="dni_receptor" name="cliente.dni_receptor" placeholder="DNI Receptor" required maxlength="8" minlength="8" pattern="\d{8}">
+                                </div>
+                                <div class="mb-2">
+                                    <input type="text" class="form-control" id="nombre_receptor" name="cliente.nombre_receptor" placeholder="Nombre Completo" required pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+">
+                                </div>
+                                <div>
+                                    <input type="text" class="form-control" id="telefono_receptor" name="cliente.telefono_receptor" placeholder="Teléfono" required maxlength="12">
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <h6 class="modal-section-title mb-3">Información del Paquete</h6>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Sede Origen:</label>
+                                        <select class="form-select" id="idSedeOrigen" name="origen.idSede" required>
+                                            <option th:each="s : ${sedes}" th:value="${s.idSede}" th:text="${s.nombreSede}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Sede Destino:</label>
+                                        <select class="form-select" id="idSedeDestino" name="destino.idSede" required>
+                                            <option th:each="s : ${sedes}" th:value="${s.idSede}" th:text="${s.nombreSede}"></option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Peso (KG):</label>
+                                        <input type="number" step="0.1" class="form-control" id="peso" name="peso" required min="0.1">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12" id="seccionEntrega" style="display: none;">
+                                <div class="p-3 bg-light rounded border border-danger">
+                                    <h6 class="text-danger fw-bold mb-3"><i class="bi bi-truck"></i> Gestión Operativa de Estados (ADMIN)</h6>
+                                    <div class="d-flex gap-5">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input text-primary" type="checkbox" role="switch" id="estadoRutaCheck">
+                                            <label class="form-check-label fw-bold text-primary" for="estadoRutaCheck">MARCAR "EN RUTA"</label>
+                                        </div>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input text-success" type="checkbox" role="switch" id="estadoCheck">
+                                            <label class="form-check-label fw-bold text-success" for="estadoCheck">MARCAR "ENTREGADO"</label>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted d-block mt-2"><i class="bi bi-info-circle"></i> Si desactivas ambos switches, el envío volverá automáticamente a estado **Pendiente**.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger" id="btnSubmitModal">Solicitar Registro</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        function eliminarPedido(id) {
+            if(confirm('¿Está seguro de eliminar este envío de forma permanente?')) {
+                window.location.href = "/pedido/eliminar?id=" + id;
+            }
+        }
+
+        
+        $(document).on("change", "#estadoRutaCheck", function() {
+            if($(this).is(":checked")) {
+                $("#estadoCheck").prop("checked", false);
+                $("#estado").val("En Ruta");
+            } else {
+            
+                if(!$("#estadoCheck").is(":checked")) {
+                    $("#estado").val("Pendiente");
+                }
+            }
+        });
+
+        $(document).on("change", "#estadoCheck", function() {
+            if($(this).is(":checked")) {
+                $("#estadoRutaCheck").prop("checked", false);
+                $("#estado").val("Entregado");
+            } else {
+                 
+                if(!$("#estadoRutaCheck").is(":checked")) {
+                    $("#estado").val("Pendiente");
+                }
+            }
+        });
+
+        
+        $(document).on("click", ".btn-nuevo", function() {
+            $("#formPedido").attr("action", "/pedido/registrar");
+            
+            $("#id_pedido").val(0);
+            $("#id_cliente").val(0);
+            $("#codigo_tracking").val("");
+            $("#dni_emisor").val("");
+            $("#nombre_emisor").val("");
+            $("#dni_receptor").val("");
+            $("#nombre_receptor").val("");
+            $("#telefono_receptor").val("");
+            $("#peso").val("");
+            
+            
+            $("#estado").val("Pendiente");
+            $("#estadoRutaCheck").prop("checked", false);
+            $("#estadoCheck").prop("checked", false);
+            
+            $("#dni_emisor, #nombre_emisor, #dni_receptor, #nombre_receptor, #telefono_receptor, #idSedeOrigen, #idSedeDestino, #peso").prop("readonly", false).prop("disabled", false);
+            
+            $("#seccionEntrega").hide(); 
+            
+            $("#modalTitulo").text("Solicitar Nuevo Envío");
+            $("#btnSubmitModal").text("Solicitar Registro");
+            $("#modalPedido").modal("show");
+        });
+
+        
+        $(document).on("click", ".btn-editar", function() {
+            $("#formPedido").attr("action", "/pedido/actualizar");
+            
+            let id = $(this).data("id");
+            $("#modalTitulo").text("Gestionar Estado del Envío");
+            $("#btnSubmitModal").text("Guardar Cambios");
+            
+            $.get("/pedido/buscarPorId?id=" + id, function(data) {
+                if(data) {
+                    $("#id_pedido").val(data.id_pedido);
+                    $("#codigo_tracking").val(data.codigo_tracking);
+                    $("#estado").val(data.estado || "Pendiente");
+                    
+                    if(data.cliente) {
+                        $("#id_cliente").val(data.cliente.id_cliente);
+                        $("#dni_emisor").val(data.cliente.dni_emisor);
+                        $("#nombre_emisor").val(data.cliente.nombre_emisor);
+                        $("#dni_receptor").val(data.cliente.dni_receptor);
+                        $("#nombre_receptor").val(data.cliente.nombre_receptor);
+                        $("#telefono_receptor").val(data.cliente.telefono_receptor);
+                    }
+                    
+                    if(data.origen) $("#idSedeOrigen").val(data.origen.idSede);
+                    if(data.destino) $("#idSedeDestino").val(data.destino.idSede);
+                    $("#peso").val(data.peso);
+                    
+                    $("#dni_emisor, #nombre_emisor, #dni_receptor, #nombre_receptor, #telefono_receptor, #idSedeOrigen, #idSedeDestino, #peso").prop("readonly", false).prop("disabled", false);
+                    
+                    $("#seccionEntrega").show();
+                    
+                    
+                    if(data.estado === "En Ruta") {
+                        $("#estadoRutaCheck").prop("checked", true);
+                        $("#estadoCheck").prop("checked", false);
+                    } else if(data.estado === "Entregado" || data.estado === "Finalizado") {
+                        $("#estadoCheck").prop("checked", true);
+                        $("#estadoRutaCheck").prop("checked", false);
+                    } else {
+                      
+                        $("#estadoRutaCheck").prop("checked", false);
+                        $("#estadoCheck").prop("checked", false);
+                    }
+                    
+                    $("#modalPedido").modal("show");
+                } else {
+                    alert("No se pudieron obtener los detalles del envío.");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

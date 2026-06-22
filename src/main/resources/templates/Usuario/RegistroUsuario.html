@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro de Usuario - Shalom</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        .app-header { position: fixed; top: 0; left: 0; width: 100%; background-color: #ee2a2e; padding: 15px 0; z-index: 1030; }
+        body { padding-top: 120px; background-color: #f8f9fa; }
+        .card-shalom { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .form-label { font-weight: bold; color: #333; }
+        .btn-shalom { background-color: #ee2a2e; color: white; border: none; }
+        .btn-shalom:hover { background-color: #d62226; color: white; }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a th:href="@{/}">
+                <img th:src="@{/imagenes/logo.JPG}" style="height: 50px;">
+            </a>
+            <h4 class="text-white m-0">
+                <span th:text="${usuario.idUsuario == 0} ? 'Nuevo Registro Administrativo' : 'Edición de Usuario: ' + ${usuario.username}"></span>
+            </h4>
+            <a th:href="@{/usuario/lista}" class="btn btn-outline-light btn-sm">Regresar</a>
+        </div>
+    </header>
+
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-6 mx-auto">
+                <div class="card card-shalom">
+                    <div class="card-header bg-dark text-white text-center py-3" style="border-radius: 15px 15px 0 0;">
+                        <h5 class="mb-0">Formulario de Usuario</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <form th:action="@{/usuario/guardar}" th:object="${usuario}" method="POST">
+                            
+                            <input type="hidden" th:field="*{idUsuario}">
+
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-person-fill"></i> Nombre de Usuario</label>
+                                <input type="text" th:field="*{username}" class="form-control" placeholder="Ej: admin_lima" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-eye-fill"></i> Contraseña (Visible)</label>
+                                <input type="text" th:field="*{password}" class="form-control" placeholder="Escriba la clave" required>
+                            </div>
+
+                            <div class="mb-4" th:if="${usuario.idUsuario > 0}">
+                                <label class="form-label"><i class="bi bi-toggle-on"></i> Estado de la Cuenta</label>
+                                <select th:field="*{estado}" class="form-select">
+                                    <option value="Activo">Activo</option>
+                                    <option value="Inactivo">Inactivo</option>
+                                </select>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-shalom btn-lg">
+                                    <i class="bi bi-cloud-arrow-up-fill"></i> 
+                                    <span th:text="${usuario.idUsuario == 0} ? 'Registrar Usuario' : 'Guardar Cambios'"></span>
+                                </button>
+                                <a th:href="@{/usuario/lista}" class="btn btn-light text-muted">Cancelar</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <p class="text-center mt-3 text-muted small">Shalom Express - Gestión de Seguridad Interna</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
